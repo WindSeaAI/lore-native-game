@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>原生箴言 (LoreNative) - 文明策略卡牌游戏</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft YaHei", sans-serif; }
+        body { 
+            background: #1a1a2e; 
+            color: #e0e0e0; 
+            min-height: 100vh;
+            padding: 20px;
+            background-image: linear-gradient(to bottom, #0c0c1d, #1a1a2e, #16213e);
+        }
+        .container { 
+            max-width: 1400px; 
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 顶部标题区域 */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            padding: 20px 0;
+            border-bottom: 1px solid #4a4a6a;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            margin-bottom: 10px;
+        }
+        .header p {
+            color: #b0b0d0;
+            font-size: 1.1rem;
+        }
+        
+        /* 文明选择区 */
+        .civ-select { 
+            display: flex; 
+            gap: 15px; 
+            margin-bottom: 30px; 
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .civ-card { 
+            width: 200px; 
+            padding: 15px; 
+            background: #2a2a42; 
+            border-radius: 10px; 
+            border: 2px solid #4a4a6a; 
+            cursor: pointer; 
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .civ-card:hover { 
+            border-color: #00f0ff; 
+            transform: translateY(-5px); 
+            box-shadow: 0 4px 12px rgba(0,240,255,0.2); 
+        }
+        .civ-card.selected { 
+            border-color: #ffd700; 
+            background: #3a3a52; 
+            box-shadow: 0 4px 12px rgba(255,215,0,0.2); 
+        }
+        .civ-name { 
+            font-size: 18px; 
+            font-weight: bold; 
+            margin-bottom: 10px; 
+            color: #ffd700; 
+        }
+        .civ-archetype { 
+            font-size: 12px; 
+            margin: 4px 0; 
+            color: #b0b0d0; 
+        }
+        .civ-ability {
+            font-size: 12px;
+            margin: 6px 0;
+            color: #00f0ff;
+            font-style: italic;
+        }
+        .civ-image {
+            width: 100%;
+            height: 100px;
+            background: #3a3a52;
+            border-radius: 5px;
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+        }
+        
+        /* 游戏状态区 */
+        .game-status { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-bottom: 20px; 
+            padding: 15px; 
+            background: #2a2a42; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            flex-wrap: wrap;
+        }
+        .status-item { 
+            font-size: 16px; 
+            margin: 5px 10px;
+        }
+        .status-value { 
+            font-weight: bold; 
+            color: #00f0ff; 
+        }
+        
+        /* 游戏区域 */
+        .game-area {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .player-side, .ai-side {
+            flex: 1;
+            background: #2a2a42;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .side-title {
+            font-size: 18px;
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        /* 手牌区 */
+        .hand-area { 
+            margin: 20px 0; 
+        }
+        .hand-title { 
+            font-size: 18px; 
+            margin-bottom: 15px; 
+            color: #ffd700; 
+        }
+        .hand-cards { 
+            display: flex; 
+            gap: 15px; 
+            flex-wrap: wrap; 
+        }
+        .card { 
+            width: 130px; 
+            height: 180px; 
+            padding: 12px; 
+            background: #3a3a52; 
+            border-radius: 8px; 
+            border: 2px solid #4a4a6a; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover { 
+            border-color: #00f0ff; 
+            transform: translateY(-5px); 
+            box-shadow: 0 4px 12px rgba(0,240,255,0.2); 
+        }
+        .card.selected { 
+            border-color: #ffd700; 
+            background: #4a4a62; 
+            box-shadow: 0 4px 12px rgba(255,215,0,0.2); 
+        }
+        .card-archetype { 
+            font-size: 16px; 
+            font-weight: bold; 
+            margin-bottom: 10px; 
+            color: #ffd700; 
+            text-align: center;
+        }
+        .card-utterance { 
+            font-size: 14px; 
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #e0e0e0; 
+        }
+        .card-expose { 
+            position: absolute; 
+            top: 5px; 
+            right: 5px; 
+            font-size: 12px; 
+            color: #ff4500; 
+            background: rgba(255,69,0,0.2); 
+            padding: 2px 5px; 
+            border-radius: 4px; 
+            display: none; 
+        }
+        .card.exposed .card-expose { 
+            display: block; 
+        }
+        
+        /* 中央游戏状态 */
+        .game-central {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #2a2a42;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .round-info {
+            font-size: 24px;
+            color: #ffd700;
+            margin-bottom: 20px;
+        }
+        .current-action {
+            font-size: 20px;
+            color: #00f0ff;
+            text-align: center;
+            margin-bottom: 20px;
+            min-height: 60px;
+        }
+        .played-cards {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .played-card {
+            width: 150px;
+            height: 200px;
+            padding: 15px;
+            background: #3a3a62;
+            border-radius: 8px;
+            border: 2px solid #4a4a8a;
+            display: flex;
+            flex-direction: column;
+        }
+        .played-card-title {
+            font-size: 16px;
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        /* 操作按钮区 */
+        .action-buttons { 
+            display: flex; 
+            gap: 15px; 
+            margin: 30px 0; 
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .action-btn { 
+            padding: 12px 24px; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+        }
+        .btn-normal { 
+            background: #00f0ff; 
+            color: #1a1a2e; 
+            font-weight: bold; 
+        }
+        .btn-normal:hover { 
+            background: #00d0e0; 
+            box-shadow: 0 2px 8px rgba(0,240,255,0.3); 
+        }
+        .btn-warning { 
+            background: #ff4500; 
+            color: #fff; 
+            font-weight: bold; 
+        }
+        .btn-warning:hover { 
+            background: #ff3500; 
+            box-shadow: 0 2px 8px rgba(255,69,0,0.3); 
+        }
+        .btn-disabled { 
+            background: #6a6a82; 
+            color: #a0a0c0; 
+            cursor: not-allowed; 
+        }
+        .ability-btn {
+            background: #9d4edd;
+            color: #fff;
+            font-weight: bold;
+        }
+        .ability-btn:hover {
+            background: #7b2cbf;
+            box-shadow: 0 2px 8px rgba(157, 78, 221, 0.3);
+        }
+        
+        /* 日志区 */
+        .log-area { 
+            margin-top: 40px; 
+        }
+        .log-title { 
+            font-size: 18px; 
+            margin-bottom: 15px; 
+            color: #ffd700; 
+        }
+        .log-list { 
+            height: 200px; 
+            overflow-y: auto; 
+            padding: 15px; 
+            background: #2a2a42; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            line-height: 1.6; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2); 
+        }
+        .log-item { 
+            margin-bottom: 8px; 
+        }
+        .log-init { 
+            color: #00f0ff; 
+        }
+        .log-action { 
+            color: #e0e0e0; 
+        }
+        .log-success { 
+            color: #32cd32; 
+        }
+        .log-error { 
+            color: #ff4500; 
+        }
+        .log-judge { 
+            color: #ffd700; 
+        }
+        .log-ability {
+            color: #9d4edd;
+            font-weight: bold;
+        }
+        
+        /* 弹窗 */
+        .modal { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.7); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            z-index: 1000; 
+            display: none; 
+        }
+        .modal-content { 
+            width: 500px; 
+            padding: 30px; 
+            background: #2a2a42; 
+            border-radius: 8px; 
+            border: 2px solid #ffd700; 
+            text-align: center; 
+            box-shadow: 0 4px 20px rgba(255,215,0,0.2); 
+        }
+        .modal-title { 
+            font-size: 24px; 
+            font-weight: bold; 
+            margin-bottom: 20px; 
+            color: #ffd700; 
+        }
+        .modal-desc { 
+            font-size: 18px; 
+            margin-bottom: 30px; 
+            color: #e0e0e0; 
+        }
+        .modal-btn { 
+            padding: 12px 24px; 
+            background: #00f0ff; 
+            color: #1a1a2e; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+        }
+        .modal-btn:hover { 
+            background: #00d0e0; 
+            box-shadow: 0 2px 8px rgba(0,240,255,0.3); 
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .game-area {
+                flex-direction: column;
+            }
+        }
+        @media (max-width: 768px) {
+            .civ-card {
+                width: 100%;
+                max-width: 300px;
+            }
+            .game-status {
+                flex-direction: column;
+                align-items: center;
+            }
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            .action-btn {
+                width: 100%;
+                max-width: 300px;
+            }
+        }
+        
+        /* 动画效果 */
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px rgba(0, 240, 255, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.8); }
+            100% { box-shadow: 0 0 5px rgba(0, 240, 255, 0.5); }
+        }
+        .glowing {
+            animation: glow 2s infinite;
+        }
+        
+        @keyframes abilityGlow {
+            0% { box-shadow: 0 0 5px rgba(157, 78, 221, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(157, 78, 221, 0.8); }
+            100% { box-shadow: 0 0 5px rgba(157, 78, 221, 0.5); }
+        }
+        .ability-glowing {
+            animation: abilityGlow 2s infinite;
+        }
+        
+        /* 功能样式 */
+        .phase-indicator {
+            font-size: 18px;
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-align: center;
+            padding: 10px;
+            background: rgba(255, 215, 0, 0.1);
+            border-radius: 8px;
+        }
+        .sincerity-check {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(0, 240, 255, 0.1);
+            border-radius: 8px;
+            text-align: center;
+        }
+        .resonance-result {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(50, 205, 50, 0.1);
+            border-radius: 8px;
+            text-align: center;
+        }
+        .damage {
+            color: #ff4500;
+            font-weight: bold;
+        }
+        .gain {
+            color: #32cd32;
+            font-weight: bold;
+        }
+        .ability {
+            color: #9d4edd;
+            font-weight: bold;
+        }
+        
+        /* 文明特性提示区 */
+        .ability-info {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(157, 78, 221, 0.1);
+            border-radius: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部标题 -->
+        <div class="header">
+            <h1>原生箴言 (LoreNative)</h1>
+            <p>基于文明原生智能(CNI)理论的文明策略卡牌游戏</p>
+        </div>
+        
+        <!-- 文明选择区 -->
+        <div class="civ-select" id="civSelect">
+            <!-- 华夏文明 -->
+            <div class="civ-card" data-civ="sinitic">
+                <div class="civ-name">华夏 (Sinitic)</div>
+                <div class="civ-image">🐉</div>
+                <div class="civ-archetype">核心哲学：和谐、集体、中庸、实用</div>
+                <div class="civ-archetype">独特原型：孝 (Xiao)、和 (Wa)</div>
+                <div class="civ-ability">文明特性：中庸之道 - 共鸣失败时仍获得1点影响力</div>
+            </div>
+            
+            <!-- 英语文明 -->
+            <div class="civ-card" data-civ="english">
+                <div class="civ-name">英语 (English)</div>
+                <div class="civ-image">🌍</div>
+                <div class="civ-archetype">核心哲学：实用主义、个人主义、自由、创新</div>
+                <div class="civ-archetype">独特原型：自由 (Freedom)、创新 (Innovation)</div>
+                <div class="civ-ability">文明特性：实用主义 - 可弃置一张手牌重新抽牌</div>
+            </div>
+            
+            <!-- 阿拉伯语文明 -->
+            <div class="civ-card" data-civ="arabic">
+                <div class="civ-name">阿拉伯 (Arabic)</div>
+                <div class="civ-image">🕌</div>
+                <div class="civ-archetype">核心哲学：信仰、团结、智慧、贸易</div>
+                <div class="civ-archetype">独特原型：信仰 (Faith)、团结 (Unity)</div>
+                <div class="civ-ability">文明特性：智慧传承 - 共鸣成功时额外获得1点影响力</div>
+            </div>
+            
+            <!-- 拉丁语文明 -->
+            <div class="civ-card" data-civ="latin">
+                <div class="civ-name">拉丁 (Latin)</div>
+                <div class="civ-image">⚔️</div>
+                <div class="civ-archetype">核心哲学：法律、秩序、修辞、征服</div>
+                <div class="civ-archetype">独特原型：法律 (Law)、秩序 (Order)</div>
+                <div class="civ-ability">文明特性：法律精神 - 可查看对手一张手牌的原型</div>
+            </div>
+            
+            <!-- 西班牙语文明 -->
+            <div class="civ-card" data-civ="spanish">
+                <div class="civ-name">西班牙 (Spanish)</div>
+                <div class="civ-image">💃</div>
+                <div class="civ-archetype">核心哲学：激情、荣誉、探索、融合</div>
+                <div class="civ-archetype">独特原型：荣誉 (Honor)、激情 (Passion)</div>
+                <div class="civ-ability">文明特性：探索精神 - 每轮可额外抽一张牌</div>
+            </div>
+            
+            <!-- 葡萄牙语文明 -->
+            <div class="civ-card" data-civ="portuguese">
+                <div class="civ-name">葡萄牙 (Portuguese)</div>
+                <div class="civ-image">⚓</div>
+                <div class="civ-archetype">核心哲学：航海、适应、怀旧、命运</div>
+                <div class="civ-archetype">独特原型：航海 (Navigation)、命运 (Destiny)</div>
+                <div class="civ-ability">文明特性：航海精神 - 可交换一张手牌</div>
+            </div>
+            
+            <!-- 俄语文明 -->
+            <div class="civ-card" data-civ="russian">
+                <div class="civ-name">俄语 (Russian)</div>
+                <div class="civ-image">❄️</div>
+                <div class="civ-archetype">核心哲学：坚韧、灵魂、集体、命运</div>
+                <div class="civ-archetype">独特原型：坚韧 (Resilience)、灵魂 (Soul)</div>
+                <div class="civ-ability">文明特性：坚韧不拔 - 被暴露卡牌时获得1点影响力</div>
+            </div>
+            
+            <!-- 印地语文明 -->
+            <div class="civ-card" data-civ="hindi">
+                <div class="civ-name">印地语 (Hindi)</div>
+                <div class="civ-image">🕉️</div>
+                <div class="civ-archetype">核心哲学：轮回、达摩、多元、包容</div>
+                <div class="civ-archetype">独特原型：达摩 (Dharma)、轮回 (Reincarnation)</div>
+                <div class="civ-ability">文明特性：多元包容 - 可与任何原型产生弱共鸣</div>
+            </div>
+            
+            <!-- 希腊文明 -->
+            <div class="civ-card" data-civ="hellenic">
+                <div class="civ-name">希腊 (Hellenic)</div>
+                <div class="civ-image">🏛️</div>
+                <div class="civ-archetype">核心哲学：理性、逻辑、悲剧、求知</div>
+                <div class="civ-archetype">独特原型：思辨 (Symposium)</div>
+                <div class="civ-ability">文明特性：辩证思维 - 每轮可重选一张手牌</div>
+            </div>
+            
+            <!-- 日本文明 -->
+            <div class="civ-card" data-civ="japanese">
+                <div class="civ-name">日本 (Japanese)</div>
+                <div class="civ-image">🎎</div>
+                <div class="civ-archetype">核心哲学：无常、精致、忠义、侘寂</div>
+                <div class="civ-archetype">独特原型：和 (Wa)</div>
+                <div class="civ-ability">文明特性：忍术 - 可隐藏一张已暴露的卡牌</div>
+            </div>
+        </div>
+
+        <!-- 游戏状态区 -->
+        <div class="game-status">
+            <div class="status-item">当前轮次：<span class="status-value" id="currentRound">1</span>/3</div>
+            <div class="status-item">当前阶段：<span class="status-value" id="currentPhase">未开始</span></div>
+            <div class="status-item">当前身份：<span class="status-value" id="currentRole">未开始</span></div>
+            <div class="status-item">玩家影响力：<span class="status-value" id="playerInfluence">0</span></div>
+            <div class="status-item">AI影响力：<span class="status-value" id="aiInfluence">0</span></div>
+            <div class="status-item">成功共鸣次数：<span class="status-value" id="successResonance">0</span></div>
+            <div class="status-item">文明特性使用：<span class="status-value" id="abilityUsed">未使用</span></div>
+        </div>
+
+        <!-- 游戏区域 -->
+        <div class="game-area">
+            <!-- 玩家区域 -->
+            <div class="player-side">
+                <div class="side-title">玩家 - <span id="playerCivName">未选择</span></div>
+                <div class="ability-info" id="playerAbilityInfo">
+                    文明特性：<span id="playerAbilityDesc">请选择文明</span>
+                </div>
+                
+                <!-- 玩家手牌区 -->
+                <div class="hand-area">
+                    <div class="hand-title">玩家手牌（点击选择）</div>
+                    <div class="hand-cards" id="playerHand"></div>
+                </div>
+            </div>
+            
+            <!-- 中央游戏区域 -->
+            <div class="game-central">
+                <div class="phase-indicator" id="phaseIndicator">请选择文明开始游戏</div>
+                <div class="round-info">第 <span id="roundNumber">1</span> 轮</div>
+                <div class="current-action" id="currentAction">等待游戏开始</div>
+                
+                <div class="played-cards">
+                    <div class="played-card" id="initiatorCard">
+                        <div class="played-card-title">发起者</div>
+                        <div id="initiatorContent">等待出牌...</div>
+                    </div>
+                    <div class="played-card" id="responderCard">
+                        <div class="played-card-title">回应者</div>
+                        <div id="responderContent">等待出牌...</div>
+                    </div>
+                </div>
+                
+                <!-- 操作按钮区 -->
+                <div class="action-buttons">
+                    <button class="action-btn btn-normal" id="startGameBtn">开始游戏</button>
+                    <button class="action-btn btn-normal btn-disabled" id="playCardBtn" disabled>打出选中卡牌</button>
+                    <button class="action-btn btn-warning btn-disabled" id="cannotResonateBtn" disabled>无法共鸣（暴露手牌）</button>
+                    <button class="action-btn btn-warning btn-disabled" id="surrenderBtn" disabled>投降（出局）</button>
+                    <button class="action-btn ability-btn btn-disabled" id="useAbilityBtn" disabled>使用文明特性</button>
+                    <button class="action-btn btn-normal btn-disabled" id="introspectBtn" disabled>整理阶段：内省（转影响力）</button>
+                    <button class="action-btn btn-normal btn-disabled" id="nextRoundBtn" disabled>进入下一轮</button>
+                </div>
+            </div>
+            
+            <!-- AI区域 -->
+            <div class="ai-side">
+                <div class="side-title">AI 对手 - <span id="aiCivName">未选择</span></div>
+                <div class="ability-info">
+                    文明特性：<span id="aiAbilityDesc">等待游戏开始</span>
+                </div>
+                
+                <!-- AI手牌区 -->
+                <div class="hand-area">
+                    <div class="hand-title">AI手牌</div>
+                    <div class="hand-cards" id="aiHand"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 日志区 -->
+        <div class="log-area">
+            <div class="log-title">游戏日志</div>
+            <div class="log-list" id="gameLog"></div>
+        </div>
+
+        <!-- 弹窗 -->
+        <div class="modal" id="gameModal">
+            <div class="modal-content">
+                <div class="modal-title" id="modalTitle"></div>
+                <div class="modal-desc" id="modalDesc"></div>
+                <button class="modal-btn" id="modalBtn">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 基础数据定义 - 包含新增的文明特性
+        const CIVILIZATIONS = {
+            sinitic: { // 华夏
+                name: "华夏",
+                corePhilosophy: "和谐、集体、中庸、实用",
+                uniqueArchetypes: ["孝 (Xiao)", "和 (Wa)"],
+                ability: {
+                    name: "中庸之道",
+                    description: "共鸣失败时仍获得1点影响力",
+                    type: "passive" // 被动技能
+                },
+                deck: [
+                    { id: 1, archetype: "集体", utterance: "三人成虎", isExposed: false },
+                    { id: 2, archetype: "集体", utterance: "众人拾柴火焰高", isExposed: false },
+                    { id: 3, archetype: "集体", utterance: "众志成城", isExposed: false },
+                    { id: 4, archetype: "实用", utterance: "不管黑猫白猫，能捉老鼠的就是好猫", isExposed: false },
+                    { id: 5, archetype: "实用", utterance: "实事求是", isExposed: false },
+                    { id: 6, archetype: "智慧", utterance: "授人以鱼不如授人以渔", isExposed: false },
+                    { id: 7, archetype: "智慧", utterance: "智者寡言", isExposed: false },
+                    { id: 8, archetype: "孝", utterance: "百善孝为先", isExposed: false },
+                    { id: 9, archetype: "孝", utterance: "父母在，不远游", isExposed: false },
+                    { id: 10, archetype: "韧性", utterance: "水滴石穿", isExposed: false },
+                    { id: 11, archetype: "韧性", utterance: "锲而不舍，金石可镂", isExposed: false },
+                    { id: 12, archetype: "和", utterance: "和为贵", isExposed: false }
+                ]
+            },
+            english: { // 英语
+                name: "英语",
+                corePhilosophy: "实用主义、个人主义、自由、创新",
+                uniqueArchetypes: ["自由 (Freedom)", "创新 (Innovation)"],
+                ability: {
+                    name: "实用主义",
+                    description: "可弃置一张手牌重新抽牌",
+                    type: "active"
+                },
+                deck: [
+                    { id: 1, archetype: "自由", utterance: "不自由，毋宁死", isExposed: false },
+                    { id: 2, archetype: "自由", utterance: "天赋人权", isExposed: false },
+                    { id: 3, archetype: "创新", utterance: "创新是进步的灵魂", isExposed: false },
+                    { id: 4, archetype: "创新", utterance: "敢为天下先", isExposed: false },
+                    { id: 5, archetype: "实用", utterance: "结果证明手段", isExposed: false },
+                    { id: 6, archetype: "实用", utterance: "眼见为实", isExposed: false },
+                    { id: 7, archetype: "个人", utterance: "我思故我在", isExposed: false },
+                    { id: 8, archetype: "个人", utterance: "做自己的主人", isExposed: false },
+                    { id: 9, archetype: "进取", utterance: "永不止步", isExposed: false },
+                    { id: 10, archetype: "进取", utterance: "勇攀高峰", isExposed: false },
+                    { id: 11, archetype: "理性", utterance: "事实胜于雄辩", isExposed: false },
+                    { id: 12, archetype: "理性", utterance: "逻辑至上", isExposed: false }
+                ]
+            },
+            arabic: { // 阿拉伯
+                name: "阿拉伯",
+                corePhilosophy: "信仰、团结、智慧、贸易",
+                uniqueArchetypes: ["信仰 (Faith)", "团结 (Unity)"],
+                ability: {
+                    name: "智慧传承",
+                    description: "共鸣成功时额外获得1点影响力",
+                    type: "passive"
+                },
+                deck: [
+                    { id: 1, archetype: "信仰", utterance: "万物非主，唯有真主", isExposed: false },
+                    { id: 2, archetype: "信仰", utterance: "信士皆兄弟", isExposed: false },
+                    { id: 3, archetype: "团结", utterance: "团结就是力量", isExposed: false },
+                    { id: 4, archetype: "团结", utterance: "众人一心，其利断金", isExposed: false },
+                    { id: 5, archetype: "智慧", utterance: "求知从摇篮到坟墓", isExposed: false },
+                    { id: 6, archetype: "智慧", utterance: "学者的墨汁贵于烈士的鲜血", isExposed: false },
+                    { id: 7, archetype: "贸易", utterance: "公平交易是美德", isExposed: false },
+                    { id: 8, archetype: "贸易", utterance: "诚信为本", isExposed: false },
+                    { id: 9, archetype: "好客", utterance: "客人是真主的馈赠", isExposed: false },
+                    { id: 10, archetype: "好客", utterance: "待客如待己", isExposed: false },
+                    { id: 11, archetype: "忍耐", utterance: "忍耐是钥匙", isExposed: false },
+                    { id: 12, archetype: "忍耐", utterance: "困难与容易相伴", isExposed: false }
+                ]
+            },
+            latin: { // 拉丁
+                name: "拉丁",
+                corePhilosophy: "法律、秩序、修辞、征服",
+                uniqueArchetypes: ["法律 (Law)", "秩序 (Order)"],
+                ability: {
+                    name: "法律精神",
+                    description: "可查看对手一张手牌的原型",
+                    type: "active"
+                },
+                deck: [
+                    { id: 1, archetype: "法律", utterance: "法律面前人人平等", isExposed: false },
+                    { id: 2, archetype: "法律", utterance: "法治而非人治", isExposed: false },
+                    { id: 3, archetype: "秩序", utterance: "秩序创造自由", isExposed: false },
+                    { id: 4, archetype: "秩序", utterance: "各得其所", isExposed: false },
+                    { id: 5, archetype: "修辞", utterance: "雄辩胜于事实", isExposed: false },
+                    { id: 6, archetype: "修辞", utterance: "言辞是武器", isExposed: false },
+                    { id: 7, archetype: "征服", utterance: "我来，我见，我征服", isExposed: false },
+                    { id: 8, archetype: "征服", utterance: "强者统治是天理", isExposed: false },
+                    { id: 9, archetype: "荣誉", utterance: "荣誉重于生命", isExposed: false },
+                    { id: 10, archetype: "荣誉", utterance: "宁可站着死，决不跪着生", isExposed: false },
+                    { id: 11, archetype: "责任", utterance: "责任重于泰山", isExposed: false },
+                    { id: 12, archetype: "责任", utterance: "各尽其责", isExposed: false }
+                ]
+            },
+            spanish: { // 西班牙
+                name: "西班牙",
+                corePhilosophy: "激情、荣誉、探索、融合",
+                uniqueArchetypes: ["荣誉 (Honor)", "激情 (Passion)"],
+                ability: {
+                    name: "探索精神",
+                    description: "每轮可额外抽一张牌",
+                    type: "active"
+                },
+                deck: [
+                    { id: 1, archetype: "荣誉", utterance: "荣誉重于生命", isExposed: false },
+                    { id: 2, archetype: "荣誉", utterance: "宁死不辱", isExposed: false },
+                    { id: 3, archetype: "激情", utterance: "生命在于激情", isExposed: false },
+                    { id: 4, archetype: "激情", utterance: "热情如火", isExposed: false },
+                    { id: 5, archetype: "探索", utterance: "发现新大陆", isExposed: false },
+                    { id: 6, archetype: "探索", utterance: "勇往直前", isExposed: false },
+                    { id: 7, archetype: "融合", utterance: "文化交融", isExposed: false },
+                    { id: 8, archetype: "融合", utterance: "求同存异", isExposed: false },
+                    { id: 9, archetype: "热情", utterance: "热情似火", isExposed: false },
+                    { id: 10, archetype: "热情", utterance: "激情四射", isExposed: false },
+                    { id: 11, archetype: "家庭", utterance: "家庭是根本", isExposed: false },
+                    { id: 12, archetype: "家庭", utterance: "血浓于水", isExposed: false }
+                ]
+            },
+            portuguese: { // 葡萄牙
+                name: "葡萄牙",
+                corePhilosophy: "航海、适应、怀旧、命运",
+                uniqueArchetypes: ["航海 (Navigation)", "命运 (Destiny)"],
+                ability: {
+                    name: "航海精神",
+                    description: "可交换一张手牌",
+                    type: "active"
+                },
+                deck: [
+                    { id: 1, archetype: "航海", utterance: "扬帆远航", isExposed: false },
+                    { id: 2, archetype: "航海", utterance: "探索未知", isExposed: false },
+                    { id: 3, archetype: "适应", utterance: "入乡随俗", isExposed: false },
+                    { id: 4, archetype: "适应", utterance: "随机应变", isExposed: false },
+                    { id: 5, archetype: "怀旧", utterance: "思乡之情", isExposed: false },
+                    { id: 6, archetype: "怀旧", utterance: "往事如烟", isExposed: false },
+                    { id: 7, archetype: "命运", utterance: "命运天定", isExposed: false },
+                    { id: 8, archetype: "命运", utterance: "命中注定", isExposed: false },
+                    { id: 9, archetype: "坚韧", utterance: "百折不挠", isExposed: false },
+                    { id: 10, archetype: "坚韧", utterance: "坚如磐石", isExposed: false },
+                    { id: 11, archetype: "浪漫", utterance: "浪漫情怀", isExposed: false },
+                    { id: 12, archetype: "浪漫", utterance: "诗意生活", isExposed: false }
+                ]
+            },
+            russian: { // 俄语
+                name: "俄语",
+                corePhilosophy: "坚韧、灵魂、集体、命运",
+                uniqueArchetypes: ["坚韧 (Resilience)", "灵魂 (Soul)"],
+                ability: {
+                    name: "坚韧不拔",
+                    description: "被暴露卡牌时获得1点影响力",
+                    type: "passive"
+                },
+                deck: [
+                    { id: 1, archetype: "坚韧", utterance: "坚韧不拔", isExposed: false },
+                    { id: 2, archetype: "坚韧", utterance: "百折不挠", isExposed: false },
+                    { id: 3, archetype: "灵魂", utterance: "灵魂深处", isExposed: false },
+                    { id: 4, archetype: "灵魂", utterance: "精神世界", isExposed: false },
+                    { id: 5, archetype: "集体", utterance: "集体主义", isExposed: false },
+                    { id: 6, archetype: "集体", utterance: "团结一心", isExposed: false },
+                    { id: 7, archetype: "命运", utterance: "命运多舛", isExposed: false },
+                    { id: 8, archetype: "命运", utterance: "宿命论", isExposed: false },
+                    { id: 9, archetype: "忍耐", utterance: "忍耐是美德", isExposed: false },
+                    { id: 10, archetype: "忍耐", utterance: "坚忍不拔", isExposed: false },
+                    { id: 11, archetype: "牺牲", utterance: "为集体牺牲", isExposed: false },
+                    { id: 12, archetype: "牺牲", utterance: "舍小我为大我", isExposed: false }
+                ]
+            },
+            hindi: { // 印地语
+                name: "印地语",
+                corePhilosophy: "轮回、达摩、多元、包容",
+                uniqueArchetypes: ["达摩 (Dharma)", "轮回 (Reincarnation)"],
+                ability: {
+                    name: "多元包容",
+                    description: "可与任何原型产生弱共鸣",
+                    type: "passive"
+                },
+                deck: [
+                    { id: 1, archetype: "达摩", utterance: "恪守本分", isExposed: false },
+                    { id: 2, archetype: "达摩", utterance: "各尽其责", isExposed: false },
+                    { id: 3, archetype: "轮回", utterance: "因果循环", isExposed: false },
+                    { id: 4, archetype: "轮回", utterance: "生死轮回", isExposed: false },
+                    { id: 5, archetype: "多元", utterance: "多元共存", isExposed: false },
+                    { id: 6, archetype: "多元", utterance: "和而不同", isExposed: false },
+                    { id: 7, archetype: "包容", utterance: "海纳百川", isExposed: false },
+                    { id: 8, archetype: "包容", utterance: "宽容大度", isExposed: false },
+                    { id: 9, archetype: "灵性", utterance: "精神追求", isExposed: false },
+                    { id: 10, archetype: "灵性", utterance: "内在平静", isExposed: false },
+                    { id: 11, archetype: "和谐", utterance: "天人合一", isExposed: false },
+                    { id: 12, archetype: "和谐", utterance: "万物一体", isExposed: false }
+                ]
+            },
+            hellenic: { // 希腊
+                name: "希腊",
+                corePhilosophy: "理性、逻辑、悲剧、求知",
+                uniqueArchetypes: ["思辨 (Symposium)"],
+                ability: {
+                    name: "辩证思维",
+                    description: "每轮可重选一张手牌",
+                    type: "active"
+                },
+                deck: [
+                    { id: 1, archetype: "智慧", utterance: "认识你自己", isExposed: false },
+                    { id: 2, archetype: "智慧", utterance: "我唯一知道的就是我一无所知", isExposed: false },
+                    { id: 3, archetype: "理性", utterance: "人是理性的动物", isExposed: false },
+                    { id: 4, archetype: "理性", utterance: "逻辑是万物的尺度", isExposed: false },
+                    { id: 5, archetype: "求知", utterance: "吾爱吾师，吾更爱真理", isExposed: false },
+                    { id: 6, archetype: "求知", utterance: "知识即美德", isExposed: false },
+                    { id: 7, archetype: "悲剧", utterance: "命运无常", isExposed: false },
+                    { id: 8, archetype: "悲剧", utterance: "英雄难免有缺陷", isExposed: false },
+                    { id: 9, archetype: "思辨", utterance: "真理越辩越明", isExposed: false },
+                    { id: 10, archetype: "思辨", utterance: "对话是思想的磨刀石", isExposed: false },
+                    { id: 11, archetype: "秩序", utterance: "万物皆数", isExposed: false },
+                    { id: 12, archetype: "秩序", utterance: "和谐源于比例", isExposed: false }
+                ]
+            },
+            japanese: { // 日本
+                name: "日本",
+                corePhilosophy: "无常、精致、忠义、侘寂",
+                uniqueArchetypes: ["和 (Wa)"],
+                ability: {
+                    name: "忍术",
+                    description: "可隐藏一张已暴露的卡牌",
+                    type: "active"
+                },
+                deck: [
+                    { id: 1, archetype: "忠义", utterance: "武士道即忠义之道", isExposed: false },
+                    { id: 2, archetype: "忠义", utterance: "食其禄者死其事", isExposed: false },
+                    { id: 3, archetype: "无常", utterance: "世事无常如露亦如电", isExposed: false },
+                    { id: 4, archetype: "无常", utterance: "花无常开，人无常在", isExposed: false },
+                    { id: 5, archetype: "精致", utterance: "一期一会", isExposed: false },
+                    { id: 6, archetype: "精致", utterance: "于细微处见真章", isExposed: false },
+                    { id: 7, archetype: "侘寂", utterance: "残缺中见完美", isExposed: false },
+                    { id: 8, archetype: "侘寂", utterance: "朴素自有其美", isExposed: false },
+                    { id: 9, archetype: "和", utterance: "以和为贵", isExposed: false },
+                    { id: 10, archetype: "和", utterance: "各安其位，方得和谐", isExposed: false },
+                    { id: 11, archetype: "隐忍", utterance: "沉默是金", isExposed: false },
+                    { id: 12, archetype: "隐忍", utterance: "忍耐是武士的美德", isExposed: false }
+                ]
+            }
+        };
+
+        // 2. 游戏状态管理 - 新增文明特性相关状态
+        let gameState = {
+            isStarted: false,
+            currentRound: 1,
+            maxRounds: 3,
+            currentPhase: "selection", // selection, consensus, resonance, introspection, gameover
+            currentRole: null, // initiator, responder
+            isPlayerInitiator: false,
+            selectedCiv: null,
+            aiCiv: null,
+            player: {
+                handCards: [],
+                playedCards: [],
+                influence: 0,
+                isOut: false,
+                abilityUsed: false, // 文明特性是否已使用
+                exposedCards: [] // 已暴露的卡牌
+            },
+            ai: {
+                handCards: [],
+                playedCards: [],
+                influence: 0,
+                isOut: false,
+                abilityUsed: false, // 文明特性是否已使用
+                exposedCards: [] // 已暴露的卡牌
+            },
+            currentInitiatorCard: null,
+            currentResponderCard: null,
+            successResonance: 0,
+            selectedCardId: null
+        };
+
+        // 3. DOM 元素引用 - 新增文明特性相关元素
+        const elements = {
+            civSelect: document.getElementById('civSelect'),
+            startGameBtn: document.getElementById('startGameBtn'),
+            playCardBtn: document.getElementById('playCardBtn'),
+            cannotResonateBtn: document.getElementById('cannotResonateBtn'),
+            surrenderBtn: document.getElementById('surrenderBtn'),
+            useAbilityBtn: document.getElementById('useAbilityBtn'),
+            introspectBtn: document.getElementById('introspectBtn'),
+            nextRoundBtn: document.getElementById('nextRoundBtn'),
+            playerHand: document.getElementById('playerHand'),
+            aiHand: document.getElementById('aiHand'),
+            currentRound: document.getElementById('currentRound'),
+            currentPhase: document.getElementById('currentPhase'),
+            currentRole: document.getElementById('currentRole'),
+            playerInfluence: document.getElementById('playerInfluence'),
+            aiInfluence: document.getElementById('aiInfluence'),
+            successResonance: document.getElementById('successResonance'),
+            abilityUsed: document.getElementById('abilityUsed'),
+            phaseIndicator: document.getElementById('phaseIndicator'),
+            roundNumber: document.getElementById('roundNumber'),
+            currentAction: document.getElementById('currentAction'),
+            initiatorCard: document.getElementById('initiatorCard'),
+            initiatorContent: document.getElementById('initiatorContent'),
+            responderCard: document.getElementById('responderCard'),
+            responderContent: document.getElementById('responderContent'),
+            gameLog: document.getElementById('gameLog'),
+            gameModal: document.getElementById('gameModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalDesc: document.getElementById('modalDesc'),
+            modalBtn: document.getElementById('modalBtn'),
+            playerCivName: document.getElementById('playerCivName'),
+            aiCivName: document.getElementById('aiCivName'),
+            playerAbilityInfo: document.getElementById('playerAbilityInfo'),
+            playerAbilityDesc: document.getElementById('playerAbilityDesc'),
+            aiAbilityDesc: document.getElementById('aiAbilityDesc')
+        };
+
+        // 4. 初始化事件监听 - 新增文明特性按钮事件
+        function initEventListeners() {
+            // 文明选择
+            elements.civSelect.addEventListener('click', (e) => {
+                if (e.target.closest('.civ-card') && !gameState.isStarted) {
+                    const civCard = e.target.closest('.civ-card');
+                    const civId = civCard.dataset.civ;
+                    
+                    // 移除其他选中状态
+                    document.querySelectorAll('.civ-card').forEach(card => {
+                        card.classList.remove('selected');
+                    });
+                    
+                    // 设置当前选中文明
+                    civCard.classList.add('selected');
+                    gameState.selectedCiv = CIVILIZATIONS[civId];
+                    
+                    // 显示玩家文明特性
+                    elements.playerCivName.textContent = gameState.selectedCiv.name;
+                    elements.playerAbilityDesc.textContent = 
+                        `${gameState.selectedCiv.ability.name} - ${gameState.selectedCiv.ability.description}`;
+                    
+                    // 为AI随机选择不同的文明
+                    const availableCivs = Object.values(CIVILIZATIONS).filter(civ => civ.name !== gameState.selectedCiv.name);
+                    gameState.aiCiv = availableCivs[Math.floor(Math.random() * availableCivs.length)];
+                    
+                    // 显示AI文明特性
+                    elements.aiCivName.textContent = gameState.aiCiv.name;
+                    elements.aiAbilityDesc.textContent = 
+                        `${gameState.aiCiv.ability.name} - ${gameState.aiCiv.ability.description}`;
+                    
+                    addGameLog(`已选择文明: ${gameState.selectedCiv.name}，AI选择文明: ${gameState.aiCiv.name}`, 'init');
+                }
+            });
+
+            // 开始游戏按钮
+            elements.startGameBtn.addEventListener('click', initGame);
+            
+            // 玩家手牌点击
+            elements.playerHand.addEventListener('click', (e) => {
+                if (e.target.closest('.card') && gameState.currentPhase === 'consensus') {
+                    const cardEl = e.target.closest('.card');
+                    const cardId = parseInt(cardEl.dataset.id);
+                    
+                    // 切换选中状态
+                    document.querySelectorAll('#playerHand .card').forEach(card => {
+                        card.classList.remove('selected');
+                    });
+                    
+                    cardEl.classList.add('selected');
+                    gameState.selectedCardId = cardId;
+                    
+                    // 启用出牌按钮
+                    elements.playCardBtn.disabled = false;
+                    elements.playCardBtn.classList.remove('btn-disabled');
+                }
+            });
+            
+            // 打出卡牌按钮
+            elements.playCardBtn.addEventListener('click', playerPlayCard);
+            
+            // 无法共鸣按钮
+            elements.cannotResonateBtn.addEventListener('click', handleCannotResonate);
+            
+            // 投降按钮
+            elements.surrenderBtn.addEventListener('click', handleSurrender);
+            
+            // 使用文明特性按钮
+            elements.useAbilityBtn.addEventListener('click', usePlayerAbility);
+            
+            // 内省按钮
+            elements.introspectBtn.addEventListener('click', handleIntrospect);
+            
+            // 下一轮按钮
+            elements.nextRoundBtn.addEventListener('click', startNextRound);
+            
+            // 弹窗确认按钮
+            elements.modalBtn.addEventListener('click', () => {
+                elements.gameModal.style.display = 'none';
+                if (gameState.currentPhase === 'gameover') {
+                    resetGame();
+                }
+            });
+        }
+
+        // 5. 游戏初始化 - 初始化文明特性状态
+        function initGame() {
+            if (!gameState.selectedCiv) {
+                showModal("提示", "请先选择一个文明");
+                return;
+            }
+            
+            // 重置游戏状态
+            gameState = {
+                ...gameState,
+                isStarted: true,
+                currentPhase: "consensus",
+                isPlayerInitiator: Math.random() > 0.5, // 随机决定发起者
+                player: { 
+                    ...gameState.player, 
+                    handCards: [], 
+                    playedCards: [], 
+                    influence: 0, 
+                    isOut: false,
+                    abilityUsed: false,
+                    exposedCards: []
+                },
+                ai: { 
+                    ...gameState.ai, 
+                    handCards: [], 
+                    playedCards: [], 
+                    influence: 0, 
+                    isOut: false,
+                    abilityUsed: false,
+                    exposedCards: []
+                },
+                currentInitiatorCard: null,
+                currentResponderCard: null
+            };
+            
+            // 为玩家和AI分配手牌（从各自文明的牌库中随机抽取4张）
+            const playerShuffledDeck = [...gameState.selectedCiv.deck].sort(() => 0.5 - Math.random());
+            gameState.player.handCards = playerShuffledDeck.slice(0, 4);
+            
+            const aiShuffledDeck = [...gameState.aiCiv.deck].sort(() => 0.5 - Math.random());
+            gameState.ai.handCards = aiShuffledDeck.slice(0, 4);
+            
+            // 设置初始角色
+            gameState.currentRole = gameState.isPlayerInitiator ? "initiator" : "responder";
+            
+            // 更新UI
+            renderPlayerHand();
+            renderAIHand();
+            updateGameStatus();
+            updateCentralArea();
+            updateAbilityButton();
+            addGameLog(`游戏开始！本轮${gameState.isPlayerInitiator ? "玩家" : "AI"}为发起者`, "init");
+            
+            // 隐藏文明选择和开始按钮
+            elements.civSelect.style.display = 'none';
+            elements.startGameBtn.style.display = 'none';
+            
+            // 启用相关按钮
+            elements.surrenderBtn.disabled = false;
+            elements.surrenderBtn.classList.remove('btn-disabled');
+            
+            // 如果AI是发起者，自动出牌
+            if (!gameState.isPlayerInitiator) {
+                setTimeout(aiPlayCard, 1500);
+            }
+        }
+
+        // 6. 玩家出牌
+        function playerPlayCard() {
+            if (!gameState.selectedCardId || gameState.currentPhase !== 'consensus') return;
+            
+            // 找到选中的卡牌
+            const selectedCard = gameState.player.handCards.find(card => card.id === gameState.selectedCardId);
+            if (!selectedCard) return;
+            
+            // 记录打出的牌
+            gameState.player.playedCards.push(selectedCard);
+            // 从手牌移除
+            gameState.player.handCards = gameState.player.handCards.filter(card => card.id !== gameState.selectedCardId);
+            
+            // 根据当前角色更新中央区域
+            if (gameState.currentRole === "initiator") {
+                gameState.currentInitiatorCard = selectedCard;
+                elements.initiatorContent.innerHTML = `
+                    <div class="card-archetype">${selectedCard.archetype}</div>
+                    <div class="card-utterance">${selectedCard.utterance}</div>
+                `;
+                addGameLog(`玩家打出发起卡牌: ${selectedCard.archetype} - ${selectedCard.utterance}`, "action");
+                
+                // 切换为回应者角色
+                gameState.currentRole = "responder";
+                updateGameStatus();
+                elements.currentAction.textContent = "请等待AI回应...";
+                
+                // AI回应
+                setTimeout(aiPlayCard, 1500);
+            } else {
+                gameState.currentResponderCard = selectedCard;
+                elements.responderContent.innerHTML = `
+                    <div class="card-archetype">${selectedCard.archetype}</div>
+                    <div class="card-utterance">${selectedCard.utterance}</div>
+                `;
+                addGameLog(`玩家打出回应卡牌: ${selectedCard.archetype} - ${selectedCard.utterance}`, "action");
+                
+                // 检查共鸣
+                setTimeout(checkResonance, 1000);
+            }
+            
+            // 重置选中状态
+            gameState.selectedCardId = null;
+            elements.playCardBtn.disabled = true;
+            elements.playCardBtn.classList.add('btn-disabled');
+            renderPlayerHand();
+        }
+
+        // 7. AI出牌逻辑 - 新增AI使用文明特性的逻辑
+        function aiPlayCard() {
+            if (!gameState.ai.handCards.length || gameState.ai.isOut || gameState.currentPhase !== 'consensus') return;
+            
+            // AI策略：根据当前情况决定是否使用文明特性
+            if (!gameState.ai.abilityUsed && shouldAIUseAbility()) {
+                useAIAbility();
+                return;
+            }
+            
+            // 正常出牌逻辑
+            let selectedCard;
+            const availableCards = gameState.ai.handCards.filter(card => !card.isExposed);
+            
+            if (gameState.currentRole === "initiator") {
+                // 发起者策略：优先选择独特原型卡牌
+                const uniqueCards = availableCards.filter(card => 
+                    gameState.aiCiv.uniqueArchetypes.some(arch => card.archetype.includes(arch.split(' ')[0]))
+                );
+                selectedCard = uniqueCards.length > 0 
+                    ? uniqueCards[Math.floor(Math.random() * uniqueCards.length)]
+                    : availableCards[Math.floor(Math.random() * availableCards.length)];
+                
+                // 更新中央区域
+                gameState.currentInitiatorCard = selectedCard;
+                elements.initiatorContent.innerHTML = `
+                    <div class="card-archetype">${selectedCard.archetype}</div>
+                    <div class="card-utterance">${selectedCard.utterance}</div>
+                `;
+                addGameLog(`AI打出发起卡牌: ${selectedCard.archetype} - ${selectedCard.utterance}`, "action");
+                
+                // 切换为回应者角色
+                gameState.currentRole = "responder";
+                elements.currentAction.textContent = "请选择卡牌回应...";
+            } else {
+                // 回应者策略：优先选择与发起者卡牌同类型的
+                const initiatorArchetype = gameState.currentInitiatorCard.archetype;
+                const matchingCards = availableCards.filter(card => card.archetype === initiatorArchetype);
+                
+                selectedCard = matchingCards.length > 0
+                    ? matchingCards[Math.floor(Math.random() * matchingCards.length)]
+                    : availableCards[Math.floor(Math.random() * availableCards.length)];
+                
+                // 更新中央区域
+                gameState.currentResponderCard = selectedCard;
+                elements.responderContent.innerHTML = `
+                    <div class="card-archetype">${selectedCard.archetype}</div>
+                    <div class="card-utterance">${selectedCard.utterance}</div>
+                `;
+                addGameLog(`AI打出回应卡牌: ${selectedCard.archetype} - ${selectedCard.utterance}`, "action");
+                
+                // 检查共鸣
+                setTimeout(checkResonance, 1000);
+            }
+            
+            // 从手牌移除
+            gameState.ai.playedCards.push(selectedCard);
+            gameState.ai.handCards = gameState.ai.handCards.filter(card => card.id !== selectedCard.id);
+            
+            // 更新UI
+            renderAIHand();
+            updateGameStatus();
+            
+            // 如果轮到玩家行动，启用出牌按钮
+            if (gameState.currentRole === "responder" && gameState.isPlayerInitiator === false) {
+                elements.currentAction.textContent = "请选择卡牌回应...";
+            }
+        }
+
+        // 8. 检查共鸣 - 新增文明特性（华夏的中庸之道）触发逻辑
+        function checkResonance() {
+            if (!gameState.currentInitiatorCard || !gameState.currentResponderCard) return;
+            
+            gameState.currentPhase = "resonance";
+            updateGameStatus();
+            
+            const isResonant = gameState.currentInitiatorCard.archetype === gameState.currentResponderCard.archetype;
+            let playerGained = 0;
+            let aiGained = 0;
+            
+            if (isResonant) {
+                gameState.successResonance++;
+                elements.successResonance.textContent = gameState.successResonance;
+                
+                // 共鸣成功，双方获得影响力
+                const influenceGain = 2;
+                gameState.player.influence += influenceGain;
+                gameState.ai.influence += influenceGain;
+                playerGained = influenceGain;
+                aiGained = influenceGain;
+                
+                elements.currentAction.innerHTML = `<span class="gain">共鸣成功！双方各获得${influenceGain}点影响力</span>`;
+                addGameLog(`共鸣成功！${gameState.currentInitiatorCard.archetype} 与 ${gameState.currentResponderCard.archetype} 产生共鸣`, "success");
+                
+                // 检查阿拉伯文明特性：共鸣成功时额外获得1点影响力
+                if (gameState.selectedCiv.id === "arabic") {
+                    gameState.player.influence += 1;
+                    addGameLog(`玩家触发文明特性【智慧传承】：共鸣成功额外获得1点影响力`, "ability");
+                }
+                if (gameState.aiCiv.id === "arabic") {
+                    gameState.ai.influence += 1;
+                    addGameLog(`AI触发文明特性【智慧传承】：共鸣成功额外获得1点影响力`, "ability");
+                }
+            } else {
+                // 检查是否触发华夏文明的被动技能"中庸之道"
+                if (gameState.selectedCiv.id === "sinitic") {
+                    gameState.player.influence += 1;
+                    playerGained = 1;
+                    addGameLog(`玩家触发文明特性【中庸之道】：共鸣失败仍获得1点影响力`, "ability");
+                }
+                
+                if (gameState.aiCiv.id === "sinitic") {
+                    gameState.ai.influence += 1;
+                    aiGained = 1;
+                    addGameLog(`AI触发文明特性【中庸之道】：共鸣失败仍获得1点影响力`, "ability");
+                }
+                
+                elements.currentAction.innerHTML = `<span class="damage">共鸣失败！${playerGained > 0 ? `玩家获得${playerGained}点影响力` : ''}</span>`;
+                addGameLog(`共鸣失败：${gameState.currentInitiatorCard.archetype} 与 ${gameState.currentResponderCard.archetype} 无法共鸣`, "error");
+                
+                // 启用无法共鸣按钮
+                elements.cannotResonateBtn.disabled = false;
+                elements.cannotResonateBtn.classList.remove('btn-disabled');
+            }
+            
+            // 更新影响力显示
+            elements.playerInfluence.textContent = gameState.player.influence;
+            elements.aiInfluence.textContent = gameState.ai.influence;
+            
+            // 进入内省阶段
+            setTimeout(() => {
+                gameState.currentPhase = "introspection";
+                updateGameStatus();
+                elements.currentAction.textContent = "整理阶段：可将手牌转为影响力";
+                elements.introspectBtn.disabled = false;
+                elements.introspectBtn.classList.remove('btn-disabled');
+            }, 2000);
+        }
+
+        // 9. 无法共鸣处理 - 记录暴露的卡牌，用于日本文明特性
+        function handleCannotResonate() {
+            // 暴露双方最后一张牌
+            if (gameState.player.playedCards.length > 0) {
+                const lastPlayerCard = gameState.player.playedCards[gameState.player.playedCards.length - 1];
+                lastPlayerCard.isExposed = true;
+                gameState.player.exposedCards.push(lastPlayerCard.id);
+                
+                // 检查俄语文明特性：被暴露卡牌时获得1点影响力
+                if (gameState.selectedCiv.id === "russian") {
+                    gameState.player.influence += 1;
+                    elements.playerInfluence.textContent = gameState.player.influence;
+                    addGameLog(`玩家触发文明特性【坚韧不拔】：被暴露卡牌时获得1点影响力`, "ability");
+                }
+            }
+            
+            if (gameState.ai.playedCards.length > 0) {
+                const lastAiCard = gameState.ai.playedCards[gameState.ai.playedCards.length - 1];
+                lastAiCard.isExposed = true;
+                gameState.ai.exposedCards.push(lastAiCard.id);
+                
+                // 检查俄语文明特性：被暴露卡牌时获得1点影响力
+                if (gameState.aiCiv.id === "russian") {
+                    gameState.ai.influence += 1;
+                    elements.aiInfluence.textContent = gameState.ai.influence;
+                    addGameLog(`AI触发文明特性【坚韧不拔】：被暴露卡牌时获得1点影响力`, "ability");
+                }
+            }
+            
+            addGameLog("双方暴露最后一张卡牌", "action");
+            elements.cannotResonateBtn.disabled = true;
+            elements.cannotResonateBtn.classList.add('btn-disabled');
+            
+            // 重新渲染手牌
+            renderPlayerHand();
+            renderAIHand();
+            
+            // 如果玩家是日本文明或有暴露的卡牌，启用文明特性按钮
+            updateAbilityButton();
+        }
+
+        // 10. 投降处理
+        function handleSurrender() {
+            gameState.player.isOut = true;
+            addGameLog("玩家选择投降", "error");
+            endGame(false);
+        }
+
+        // 11. 内省处理（转影响力）
+        function handleIntrospect() {
+            // 每张手牌可转换为1点影响力
+            const convertCount = gameState.player.handCards.length;
+            gameState.player.influence += convertCount;
+            gameState.player.handCards = [];
+            
+            addGameLog(`玩家内省：将${convertCount}张手牌转为${convertCount}点影响力`, "action");
+            elements.playerInfluence.textContent = gameState.player.influence;
+            renderPlayerHand();
+            
+            // AI也进行内省
+            const aiConvertCount = gameState.ai.handCards.length;
+            gameState.ai.influence += aiConvertCount;
+            gameState.ai.handCards = [];
+            
+            addGameLog(`AI内省：将${aiConvertCount}张手牌转为${aiConvertCount}点影响力`, "action");
+            elements.aiInfluence.textContent = gameState.ai.influence;
+            renderAIHand();
+            
+            // 准备下一轮
+            elements.introspectBtn.disabled = true;
+            elements.introspectBtn.classList.add('btn-disabled');
+            
+            if (gameState.currentRound < gameState.maxRounds) {
+                elements.nextRoundBtn.disabled = false;
+                elements.nextRoundBtn.classList.remove('btn-disabled');
+                elements.currentAction.textContent = "本轮结束，点击进入下一轮";
+            } else {
+                endGame();
+            }
+        }
+
+        // 12. 开始下一轮 - 重置文明特性使用状态
+        function startNextRound() {
+            gameState.currentRound++;
+            gameState.currentPhase = "consensus";
+            gameState.currentRole = gameState.isPlayerInitiator ? "responder" : "initiator"; // 角色互换
+            gameState.isPlayerInitiator = !gameState.isPlayerInitiator;
+            gameState.currentInitiatorCard = null;
+            gameState.currentResponderCard = null;
+            
+            // 重置文明特性使用状态
+            gameState.player.abilityUsed = false;
+            gameState.ai.abilityUsed = false;
+            gameState.player.exposedCards = [];
+            gameState.ai.exposedCards = [];
+            
+            // 重置中央区域
+            elements.initiatorContent.textContent = "等待出牌...";
+            elements.responderContent.textContent = "等待出牌...";
+            
+            // 重新发牌
+            const playerShuffledDeck = [...gameState.selectedCiv.deck].sort(() => 0.5 - Math.random());
+            gameState.player.handCards = playerShuffledDeck.slice(0, 4);
+            
+            const aiShuffledDeck = [...gameState.aiCiv.deck].sort(() => 0.5 - Math.random());
+            gameState.ai.handCards = aiShuffledDeck.slice(0, 4);
+            
+            // 西班牙文明特性：每轮可额外抽一张牌
+            if (gameState.selectedCiv.id === "spanish") {
+                const extraCard = playerShuffledDeck.slice(4, 5)[0];
+                if (extraCard) {
+                    gameState.player.handCards.push(extraCard);
+                    addGameLog(`玩家触发文明特性【探索精神】：本轮额外抽一张牌`, "ability");
+                }
+            }
+            if (gameState.aiCiv.id === "spanish") {
+                const extraCard = aiShuffledDeck.slice(4, 5)[0];
+                if (extraCard) {
+                    gameState.ai.handCards.push(extraCard);
+                    addGameLog(`AI触发文明特性【探索精神】：本轮额外抽一张牌`, "ability");
+                }
+            }
+            
+            // 更新UI
+            renderPlayerHand();
+            renderAIHand();
+            updateGameStatus();
+            updateAbilityButton();
+            addGameLog(`第${gameState.currentRound}轮开始！本轮${gameState.isPlayerInitiator ? "玩家" : "AI"}为发起者`, "init");
+            
+            // 重置按钮状态
+            elements.nextRoundBtn.disabled = true;
+            elements.nextRoundBtn.classList.add('btn-disabled');
+            
+            // 如果AI是发起者，自动出牌
+            if (!gameState.isPlayerInitiator) {
+                elements.currentAction.textContent = "等待AI发起...";
+                setTimeout(aiPlayCard, 1500);
+            } else {
+                elements.currentAction.textContent = "请选择卡牌发起...";
+            }
+        }
+
+        // 13. 结束游戏
+        function endGame(isNormalEnd = true) {
+            gameState.currentPhase = "gameover";
+            updateGameStatus();
+            
+            let winner, message;
+            if (!isNormalEnd) {
+                winner = "AI";
+                message = "玩家投降，AI获胜！";
+            } else {
+                winner = gameState.player.influence > gameState.ai.influence ? "玩家" : 
+                         gameState.player.influence < gameState.ai.influence ? "AI" : "平局";
+                message = `游戏结束！${winner}获胜！\n玩家影响力: ${gameState.player.influence}\nAI影响力: ${gameState.ai.influence}`;
+            }
+            
+            addGameLog(message, "judge");
+            showModal("游戏结束", message);
+        }
+
+        // 14. 重置游戏
+        function resetGame() {
+            gameState = {
+                isStarted: false,
+                currentRound: 1,
+                maxRounds: 3,
+                currentPhase: "selection",
+                currentRole: null,
+                isPlayerInitiator: false,
+                selectedCiv: null,
+                aiCiv: null,
+                player: {
+                    handCards: [],
+                    playedCards: [],
+                    influence: 0,
+                    isOut: false,
+                    abilityUsed: false,
+                    exposedCards: []
+                },
+                ai: {
+                    handCards: [],
+                    playedCards: [],
+                    influence: 0,
+                    isOut: false,
+                    abilityUsed: false,
+                    exposedCards: []
+                },
+                currentInitiatorCard: null,
+                currentResponderCard: null,
+                successResonance: 0,
+                selectedCardId: null
+            };
+            
+            // 重置UI
+            elements.civSelect.style.display = 'flex';
+            elements.startGameBtn.style.display = 'inline-block';
+            document.querySelectorAll('.civ-card').forEach(card => card.classList.remove('selected'));
+            elements.playerHand.innerHTML = '';
+            elements.aiHand.innerHTML = '';
+            elements.initiatorContent.textContent = "等待出牌...";
+            elements.responderContent.textContent = "等待出牌...";
+            elements.currentAction.textContent = "等待游戏开始";
+            elements.gameLog.innerHTML = '';
+            elements.playerCivName.textContent = "未选择";
+            elements.aiCivName.textContent = "未选择";
+            elements.playerAbilityDesc.textContent = "请选择文明";
+            elements.aiAbilityDesc.textContent = "等待游戏开始";
+            
+            // 重置按钮状态
+            elements.playCardBtn.disabled = true;
+            elements.playCardBtn.classList.add('btn-disabled');
+            elements.cannotResonateBtn.disabled = true;
+            elements.cannotResonateBtn.classList.add('btn-disabled');
+            elements.surrenderBtn.disabled = true;
+            elements.surrenderBtn.classList.add('btn-disabled');
+            elements.useAbilityBtn.disabled = true;
+            elements.useAbilityBtn.classList.add('btn-disabled');
+            elements.introspectBtn.disabled = true;
+            elements.introspectBtn.classList.add('btn-disabled');
+            elements.nextRoundBtn.disabled = true;
+            elements.nextRoundBtn.classList.add('btn-disabled');
+            
+            // 重置状态显示
+            updateGameStatus();
+        }
+
+        // 15. 文明特性相关函数
+        function updateAbilityButton() {
+            // 根据文明类型和游戏状态更新特性按钮状态
+            if (!gameState.isStarted || gameState.player.abilityUsed) {
+                elements.useAbilityBtn.disabled = true;
+                elements.useAbilityBtn.classList.add('btn-disabled');
+                return;
+            }
+            
+            // 希腊文明：共识阶段可使用
+            if (gameState.selectedCiv.id === "hellenic" && gameState.currentPhase === "consensus") {
+                elements.useAbilityBtn.disabled = false;
+                elements.useAbilityBtn.classList.remove('btn-disabled');
+                elements.useAbilityBtn.textContent = `使用文明特性：${gameState.selectedCiv.ability.name}`;
+            }
+            // 日本文明：有暴露卡牌时可使用
+            else if (gameState.selectedCiv.id === "japanese" && gameState.player.exposedCards.length > 0) {
+                elements.useAbilityBtn.disabled = false;
+                elements.useAbilityBtn.classList.remove('btn-disabled');
+                elements.useAbilityBtn.textContent = `使用文明特性：${gameState.selectedCiv.ability.name}`;
+            }
+            // 英语文明：共识阶段可使用
+            else if (gameState.selectedCiv.id === "english" && gameState.currentPhase === "consensus") {
+                elements.useAbilityBtn.disabled = false;
+                elements.useAbilityBtn.classList.remove('btn-disabled');
+                elements.useAbilityBtn.textContent = `使用文明特性：${gameState.selectedCiv.ability.name}`;
+            }
+            // 拉丁文明：共识阶段可使用
+            else if (gameState.selectedCiv.id === "latin" && gameState.currentPhase === "consensus") {
+                elements.useAbilityBtn.disabled = false;
+                elements.useAbilityBtn.classList.remove('btn-disabled');
+                elements.useAbilityBtn.textContent = `使用文明特性：${gameState.selectedCiv.ability.name}`;
+            }
+            // 葡萄牙文明：共识阶段可使用
+            else if (gameState.selectedCiv.id === "portuguese" && gameState.currentPhase === "consensus") {
+                elements.useAbilityBtn.disabled = false;
+                elements.useAbilityBtn.classList.remove('btn-disabled');
+                elements.useAbilityBtn.textContent = `使用文明特性：${gameState.selectedCiv.ability.name}`;
+            }
+            // 被动文明特性不需要按钮
+            else if (["sinitic", "arabic", "russian", "hindi", "spanish"].includes(gameState.selectedCiv.id)) {
+                elements.useAbilityBtn.disabled = true;
+                elements.useAbilityBtn.classList.add('btn-disabled');
+                elements.useAbilityBtn.textContent = `文明特性（被动）：${gameState.selectedCiv.ability.name}`;
+            }
+            else {
+                elements.useAbilityBtn.disabled = true;
+                elements.useAbilityBtn.classList.add('btn-disabled');
+            }
+            
+            // 更新状态显示
+            elements.abilityUsed.textContent = gameState.player.abilityUsed ? "已使用" : "未使用";
+        }
+
+        function usePlayerAbility() {
+            if (gameState.player.abilityUsed) return;
+            
+            // 根据文明类型执行不同特性
+            if (gameState.selectedCiv.id === "hellenic") {
+                // 希腊：重选一张手牌
+                const playerShuffledDeck = [...gameState.selectedCiv.deck]
+                    .filter(card => !gameState.player.playedCards.some(pc => pc.id === card.id))
+                    .filter(card => !gameState.player.handCards.some(hc => hc.id === card.id))
+                    .sort(() => 0.5 - Math.random());
+                
+                if (playerShuffledDeck.length > 0) {
+                    // 移除一张现有手牌
+                    gameState.player.handCards.pop();
+                    // 添加一张新牌
+                    gameState.player.handCards.push(playerShuffledDeck[0]);
+                    
+                    renderPlayerHand();
+                    gameState.player.abilityUsed = true;
+                    addGameLog(`玩家使用文明特性【辩证思维】：重选了一张手牌`, "ability");
+                }
+            }
+            else if (gameState.selectedCiv.id === "japanese") {
+                // 日本：隐藏一张已暴露的卡牌
+                if (gameState.player.exposedCards.length > 0) {
+                    const cardIdToHide = gameState.player.exposedCards[0];
+                    // 找到对应的卡牌并隐藏
+                    const cardToHide = gameState.player.playedCards.find(card => card.id === cardIdToHide);
+                    if (cardToHide) {
+                        cardToHide.isExposed = false;
+                        gameState.player.exposedCards = gameState.player.exposedCards.filter(id => id !== cardIdToHide);
+                        
+                        renderPlayerHand();
+                        gameState.player.abilityUsed = true;
+                        addGameLog(`玩家使用文明特性【忍术】：隐藏了一张已暴露的卡牌`, "ability");
+                    }
+                }
+            }
+            else if (gameState.selectedCiv.id === "english") {
+                // 英语：弃置一张手牌重新抽牌
+                if (gameState.player.handCards.length > 0) {
+                    // 移除一张现有手牌
+                    gameState.player.handCards.pop();
+                    
+                    const playerShuffledDeck = [...gameState.selectedCiv.deck]
+                        .filter(card => !gameState.player.playedCards.some(pc => pc.id === card.id))
+                        .filter(card => !gameState.player.handCards.some(hc => hc.id === card.id))
+                        .sort(() => 0.5 - Math.random());
+                    
+                    if (playerShuffledDeck.length > 0) {
+                        // 添加一张新牌
+                        gameState.player.handCards.push(playerShuffledDeck[0]);
+                    }
+                    
+                    renderPlayerHand();
+                    gameState.player.abilityUsed = true;
+                    addGameLog(`玩家使用文明特性【实用主义】：弃置一张手牌重新抽牌`, "ability");
+                }
+            }
+            else if (gameState.selectedCiv.id === "latin") {
+                // 拉丁：查看对手一张手牌的原型
+                if (gameState.ai.handCards.length > 0) {
+                    const randomCard = gameState.ai.handCards[Math.floor(Math.random() * gameState.ai.handCards.length)];
+                    addGameLog(`玩家使用文明特性【法律精神】：查看AI一张手牌的原型为【${randomCard.archetype}】`, "ability");
+                    gameState.player.abilityUsed = true;
+                }
+            }
+            else if (gameState.selectedCiv.id === "portuguese") {
+                // 葡萄牙：交换一张手牌
+                if (gameState.player.handCards.length > 0) {
+                    const playerShuffledDeck = [...gameState.selectedCiv.deck]
+                        .filter(card => !gameState.player.playedCards.some(pc => pc.id === card.id))
+                        .filter(card => !gameState.player.handCards.some(hc => hc.id === card.id))
+                        .sort(() => 0.5 - Math.random());
+                    
+                    if (playerShuffledDeck.length > 0) {
+                        // 移除一张现有手牌
+                        gameState.player.handCards.pop();
+                        // 添加一张新牌
+                        gameState.player.handCards.push(playerShuffledDeck[0]);
+                        
+                        renderPlayerHand();
+                        gameState.player.abilityUsed = true;
+                        addGameLog(`玩家使用文明特性【航海精神】：交换了一张手牌`, "ability");
+                    }
+                }
+            }
+            
+            // 更新按钮状态
+            updateAbilityButton();
+        }
+
+        function shouldAIUseAbility() {
+            // AI使用特性的策略
+            if (gameState.aiCiv.id === "hellenic") {
+                // 希腊：手牌中没有与可能的发起者类型匹配的卡牌时
+                if (gameState.currentRole === "responder" && gameState.currentInitiatorCard) {
+                    const hasMatching = gameState.ai.handCards.some(
+                        card => card.archetype === gameState.currentInitiatorCard.archetype
+                    );
+                    return !hasMatching && Math.random() > 0.3; // 70%概率使用
+                }
+                return Math.random() > 0.7; // 30%概率在发起阶段使用
+            }
+            else if (gameState.aiCiv.id === "japanese") {
+                // 日本：有暴露的卡牌时
+                return gameState.ai.exposedCards.length > 0 && Math.random() > 0.5; // 50%概率使用
+            }
+            else if (gameState.aiCiv.id === "english") {
+                // 英语：手牌较差时
+                return gameState.ai.handCards.length > 0 && Math.random() > 0.6; // 40%概率使用
+            }
+            else if (gameState.aiCiv.id === "latin") {
+                // 拉丁：随机使用
+                return Math.random() > 0.7; // 30%概率使用
+            }
+            else if (gameState.aiCiv.id === "portuguese") {
+                // 葡萄牙：手牌较差时
+                return gameState.ai.handCards.length > 0 && Math.random() > 0.6; // 40%概率使用
+            }
+            return false;
+        }
+
+        function useAIAbility() {
+            // AI使用文明特性
+            if (gameState.aiCiv.id === "hellenic") {
+                // 希腊：重选一张手牌
+                const aiShuffledDeck = [...gameState.aiCiv.deck]
+                    .filter(card => !gameState.ai.playedCards.some(pc => pc.id === card.id))
+                    .filter(card => !gameState.ai.handCards.some(hc => hc.id === card.id))
+                    .sort(() => 0.5 - Math.random());
+                
+                if (aiShuffledDeck.length > 0) {
+                    // 移除一张现有手牌
+                    gameState.ai.handCards.pop();
+                    // 添加一张新牌
+                    gameState.ai.handCards.push(aiShuffledDeck[0]);
+                    
+                    renderAIHand();
+                    gameState.ai.abilityUsed = true;
+                    addGameLog(`AI使用文明特性【辩证思维】：重选了一张手牌`, "ability");
+                    
+                    // 继续出牌
+                    setTimeout(aiPlayCard, 1000);
+                }
+            }
+            else if (gameState.aiCiv.id === "japanese") {
+                // 日本：隐藏一张已暴露的卡牌
+                if (gameState.ai.exposedCards.length > 0) {
+                    const cardIdToHide = gameState.ai.exposedCards[0];
+                    // 找到对应的卡牌并隐藏
+                    const cardToHide = gameState.ai.playedCards.find(card => card.id === cardIdToHide);
+                    if (cardToHide) {
+                        cardToHide.isExposed = false;
+                        gameState.ai.exposedCards = gameState.ai.exposedCards.filter(id => id !== cardIdToHide);
+                        
+                        renderAIHand();
+                        gameState.ai.abilityUsed = true;
+                        addGameLog(`AI使用文明特性【忍术】：隐藏了一张已暴露的卡牌`, "ability");
+                        
+                        // 继续出牌
+                        setTimeout(aiPlayCard, 1000);
+                    }
+                }
+            }
+            else if (gameState.aiCiv.id === "english") {
+                // 英语：弃置一张手牌重新抽牌
+                if (gameState.ai.handCards.length > 0) {
+                    // 移除一张现有手牌
+                    gameState.ai.handCards.pop();
+                    
+                    const aiShuffledDeck = [...gameState.aiCiv.deck]
+                        .filter(card => !gameState.ai.playedCards.some(pc => pc.id === card.id))
+                        .filter(card => !gameState.ai.handCards.some(hc => hc.id === card.id))
+                        .sort(() => 0.5 - Math.random());
+                    
+                    if (aiShuffledDeck.length > 0) {
+                        // 添加一张新牌
+                        gameState.ai.handCards.push(aiShuffledDeck[0]);
+                    }
+                    
+                    renderAIHand();
+                    gameState.ai.abilityUsed = true;
+                    addGameLog(`AI使用文明特性【实用主义】：弃置一张手牌重新抽牌`, "ability");
+                    
+                    // 继续出牌
+                    setTimeout(aiPlayCard, 1000);
+                }
+            }
+            else if (gameState.aiCiv.id === "latin") {
+                // 拉丁：查看对手一张手牌的原型
+                if (gameState.player.handCards.length > 0) {
+                    const randomCard = gameState.player.handCards[Math.floor(Math.random() * gameState.player.handCards.length)];
+                    addGameLog(`AI使用文明特性【法律精神】：查看玩家一张手牌的原型为【${randomCard.archetype}】`, "ability");
+                    gameState.ai.abilityUsed = true;
+                    
+                    // 继续出牌
+                    setTimeout(aiPlayCard, 1000);
+                }
+            }
+            else if (gameState.aiCiv.id === "portuguese") {
+                // 葡萄牙：交换一张手牌
+                if (gameState.ai.handCards.length > 0) {
+                    const aiShuffledDeck = [...gameState.aiCiv.deck]
+                        .filter(card => !gameState.ai.playedCards.some(pc => pc.id === card.id))
+                        .filter(card => !gameState.ai.handCards.some(hc => hc.id === card.id))
+                        .sort(() => 0.5 - Math.random());
+                    
+                    if (aiShuffledDeck.length > 0) {
+                        // 移除一张现有手牌
+                        gameState.ai.handCards.pop();
+                        // 添加一张新牌
+                        gameState.ai.handCards.push(aiShuffledDeck[0]);
+                        
+                        renderAIHand();
+                        gameState.ai.abilityUsed = true;
+                        addGameLog(`AI使用文明特性【航海精神】：交换了一张手牌`, "ability");
+                        
+                        // 继续出牌
+                        setTimeout(aiPlayCard, 1000);
+                    }
+                }
+            }
+        }
+
+        // 16. UI渲染函数
+        function renderPlayerHand() {
+            elements.playerHand.innerHTML = '';
+            gameState.player.handCards.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `card ${card.isExposed ? 'exposed' : ''} ${gameState.selectedCardId === card.id ? 'selected' : ''}`;
+                cardEl.dataset.id = card.id;
+                cardEl.innerHTML = `
+                    <div class="card-archetype">${card.archetype}</div>
+                    <div class="card-utterance">${card.utterance}</div>
+                    <div class="card-expose">已暴露</div>
+                `;
+                elements.playerHand.appendChild(cardEl);
+            });
+        }
+
+        function renderAIHand() {
+            elements.aiHand.innerHTML = '';
+            gameState.ai.handCards.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `card ${card.isExposed ? 'exposed' : ''}`;
+                cardEl.dataset.id = card.id;
+                // AI手牌平时只显示背面，暴露后才显示内容
+                cardEl.innerHTML = card.isExposed ? `
+                    <div class="card-archetype">${card.archetype}</div>
+                    <div class="card-utterance">${card.utterance}</div>
+                    <div class="card-expose">已暴露</div>
+                ` : `
+                    <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                        <span>??</span>
+                    </div>
+                `;
+                elements.aiHand.appendChild(cardEl);
+            });
+        }
+
+        function updateGameStatus() {
+            elements.currentRound.textContent = gameState.currentRound;
+            elements.currentPhase.textContent = 
+                gameState.currentPhase === 'selection' ? '文明选择' :
+                gameState.currentPhase === 'consensus' ? '共识阶段' :
+                gameState.currentPhase === 'resonance' ? '共鸣检查' :
+                gameState.currentPhase === 'introspection' ? '整理阶段' :
+                gameState.currentPhase === 'gameover' ? '游戏结束' : gameState.currentPhase;
+                
+            elements.currentRole.textContent = 
+                gameState.currentRole === 'initiator' ? '发起者' :
+                gameState.currentRole === 'responder' ? '回应者' : '未开始';
+                
+            elements.playerInfluence.textContent = gameState.player.influence;
+            elements.aiInfluence.textContent = gameState.ai.influence;
+            elements.roundNumber.textContent = gameState.currentRound;
+            elements.phaseIndicator.textContent = 
+                gameState.currentPhase === 'selection' ? '请选择文明开始游戏' :
+                `当前阶段：${elements.currentPhase.textContent}`;
+                
+            elements.abilityUsed.textContent = gameState.player.abilityUsed ? "已使用" : "未使用";
+        }
+
+        function updateCentralArea() {
+            elements.currentAction.textContent = 
+                gameState.currentPhase === 'consensus' 
+                    ? (gameState.currentRole === 'initiator' && gameState.isPlayerInitiator 
+                        ? "请选择卡牌发起..." 
+                        : gameState.currentRole === 'responder' && !gameState.isPlayerInitiator
+                            ? "请选择卡牌回应..."
+                            : "等待AI行动...")
+                    : "游戏进行中";
+        }
+
+        // 17. 日志和弹窗函数
+        function addGameLog(message, type = 'action') {
+            const logItem = document.createElement('div');
+            logItem.className = `log-item log-${type}`;
+            logItem.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            elements.gameLog.appendChild(logItem);
+            elements.gameLog.scrollTop = elements.gameLog.scrollHeight;
+        }
+
+        function showModal(title, desc) {
+            elements.modalTitle.textContent = title;
+            elements.modalDesc.textContent = desc;
+            elements.gameModal.style.display = 'flex';
+        }
+
+        // 初始化游戏
+        window.addEventListener('DOMContentLoaded', () => {
+            // 为每个文明添加ID属性
+            Object.keys(CIVILIZATIONS).forEach(key => {
+                CIVILIZATIONS[key].id = key;
+            });
+            
+            initEventListeners();
+            updateGameStatus();
+        });
+    </script>
+</body>
+</html>
